@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Leaf, Globe, Check, X, Zap, Crown, Rocket, Building2,
   ArrowRight, Smartphone, Monitor, Cpu, HelpCircle, ChevronDown, ChevronUp,
-  Droplets, Sprout, CloudSun, Radar, Bug, MessageCircle, BarChart3, Bell, Shield
+  Droplets, Sprout, CloudSun, Radar, Bug, MessageCircle, BarChart3, Bell, Shield, Menu
 } from 'lucide-react';
 import useLangStore from '../stores/langStore';
 
@@ -51,6 +51,13 @@ export default function PricingPage() {
   const { lang, t, setLang } = useLangStore();
   const pt = t.pricing;
   const [annual, setAnnual] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const navLinks = [
+    { label: pt.navPlans, href: '#plans' },
+    { label: pt.navHardware, href: '#hardware' },
+    { label: pt.navCompare, href: '#compare' },
+    { label: pt.navFaq, href: '#faq' },
+  ];
 
   const plans = [
     {
@@ -177,12 +184,12 @@ export default function PricingPage() {
 
       {/* ════════ NAV ════════ */}
       <nav className="fixed top-0 inset-x-0 z-50 bg-white/80 backdrop-blur-xl border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link to="/landing" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center shadow-lg shadow-primary-500/30">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <Link to="/landing" className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+            <div className="w-9 h-9 shrink-0 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center shadow-lg shadow-primary-500/30">
               <Leaf className="w-5 h-5 text-white" />
             </div>
-            <span className="text-xl font-bold text-gray-900">AgriSmart</span>
+            <span className="text-lg sm:text-xl font-bold text-gray-900 truncate">AgriSmart</span>
           </Link>
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600">
             <a href="#plans" className="hover:text-primary-600 transition-colors">{pt.navPlans}</a>
@@ -190,22 +197,62 @@ export default function PricingPage() {
             <a href="#compare" className="hover:text-primary-600 transition-colors">{pt.navCompare}</a>
             <a href="#faq" className="hover:text-primary-600 transition-colors">{pt.navFaq}</a>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <button
               onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 cursor-pointer transition-colors"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap px-2.5 sm:px-3 rounded-lg border border-gray-200 text-xs sm:text-sm text-gray-600 hover:bg-gray-50 cursor-pointer transition-colors"
             >
-              <Globe className="w-4 h-4" />
-              {lang === 'fr' ? '🇬🇧 EN' : '🇫🇷 FR'}
+              <Globe className="w-4 h-4 shrink-0" />
+              {lang === 'fr' ? 'EN' : 'FR'}
             </button>
-            <Link to="/login" className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-primary-600 transition-colors">
+            <Link to="/login" className="px-2 sm:px-4 py-2 text-sm font-medium text-gray-700 hover:text-primary-600 transition-colors whitespace-nowrap">
               {pt.signIn}
             </Link>
-            <Link to="/register" className="px-5 py-2 bg-gradient-to-r from-primary-500 to-primary-600 text-white text-sm font-medium rounded-xl shadow-lg shadow-primary-500/30 hover:shadow-primary-500/50 transition-all">
+            <Link to="/register" className="hidden sm:inline-flex px-5 py-2 bg-gradient-to-r from-primary-500 to-primary-600 text-white text-sm font-medium rounded-xl shadow-lg shadow-primary-500/30 hover:shadow-primary-500/50 transition-all whitespace-nowrap">
               {pt.getStarted}
             </Link>
+            <button
+              type="button"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+              className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              {menuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         </div>
+        {menuOpen && (
+          <div className="md:hidden border-t border-gray-100 bg-white shadow-lg shadow-gray-200/50">
+            <div className="px-4 py-3 flex flex-col gap-1 text-sm font-medium text-gray-700">
+              {navLinks.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg px-3 py-2 hover:bg-primary-50 hover:text-primary-700 transition-colors"
+                >
+                  {item.label}
+                </a>
+              ))}
+              <Link
+                to="/landing"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-lg px-3 py-2 hover:bg-primary-50 hover:text-primary-700 transition-colors"
+              >
+                AgriSmart
+              </Link>
+              <Link
+                to="/register"
+                onClick={() => setMenuOpen(false)}
+                className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-500 to-primary-600 px-4 py-2.5 font-semibold text-white shadow-lg shadow-primary-500/25"
+              >
+                {pt.getStarted}
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        )}
       </nav>
 
       {/* ════════ HERO ════════ */}
