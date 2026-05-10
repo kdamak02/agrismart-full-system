@@ -1,0 +1,365 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Authentication & Users ─────────────────────────────────
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  role      Role     @default(FARMER)
+  avatar    String?
+  phone     String?
+  language  String   @default("fr")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  farms              Farm[]
+  alerts             Alert[]
+  chatMessages       ChatMessage[]
+  diseaseDetections  DiseaseDetection[]
+}
+
+enum Role {
+  ADMIN
+  FARMER
+  AGRONOMIST
+}
+
+// ─── Farm & Fields ──────────────────────────────────────────
+model Farm {
+  id        String   @id @default(uuid())
+  name      String
+  location  String
+  latitude  Float?
+  longitude Float?
+  area      Float
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fields             Field[]
+  sensors            Sensor[]
+  irrigationZones    IrrigationZone[]
+  cropPlans          CropPlan[]
+  weatherData        WeatherData[]
+  droneFlights       DroneFlight[]
+  resourceUsages     ResourceUsage[]
+}
+
+model Field {
+  id         String      @id @default(uuid())
+  name       String
+  area       Float
+  soilType   String
+  cropType   String?
+  ndvi       Float?
+  ndwi       Float?
+  latitude   Float?
+  longitude  Float?
+  polygon    Json?
+  color      String?
+  status     FieldStatus @default(ACTIVE)
+  farmId     String
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  farm              Farm              @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  cropPlans         CropPlan[]
+  diseaseDetections DiseaseDetection[]
+}
+
+enum FieldStatus {
+  ACTIVE
+  FALLOW
+  HARVESTED
+  PREPARING
+}
+
+// ─── Irrigation Management ──────────────────────────────────
+model Sensor {
+  id            String     @id @default(uuid())
+  name          String
+  type          SensorType
+  value         Float
+  unit          String
+  latitude      Float?
+  longitude     Float?
+  batteryLevel  Float      @default(100)
+  isOnline      Boolean    @default(true)
+  farmId        String
+  zoneId        String?
+  lastReading   DateTime   @default(now())
+  createdAt     DateTime   @default(now())
+
+  farm Farm            @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  zone IrrigationZone? @relation(fields: [zoneId], references: [id])
+}
+
+enum SensorType {
+  SOIL_MOISTURE
+  TEMPERATURE
+  HUMIDITY
+  RAINFALL
+  WIND_SPEED
+  SOIL_PH
+  LIGHT
+}
+
+model IrrigationZone {
+  id              String            @id @default(uuid())
+  name            String
+  area            Float
+  cropType        String
+  soilMoisture    Float             @default(0)
+  targetMoisture  Float             @default(60)
+  status          IrrigationStatus  @default(IDLE)
+  isAutoMode      Boolean           @default(true)
+  waterUsageToday Float             @default(0)
+  farmId          String
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  farm             Farm              @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  sensors          Sensor[]
+  irrigationLogs   IrrigationLog[]
+  schedules        IrrigationSchedule[]
+}
+
+enum IrrigationStatus {
+  ACTIVE
+  IDLE
+  SCHEDULED
+  MAINTENANCE
+}
+
+model IrrigationLog {
+  id          String    @id @default(uuid())
+  zoneId      String
+  duration    Int
+  waterUsed   Float
+  startedAt   DateTime
+  endedAt     DateTime?
+  triggeredBy String    @default("AUTO")
+
+  zone IrrigationZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+}
+
+model IrrigationSchedule {
+  id        String   @id @default(uuid())
+  zoneId    String
+  startTime String
+  duration  Int
+  days      String[]
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  zone IrrigationZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+}
+
+// ─── Crop Planning ──────────────────────────────────────────
+model CropPlan {
+  id             String         @id @default(uuid())
+  farmId         String
+  fieldId        String?
+  season         String
+  year           Int
+  cropType       String
+  fieldArea      Float
+  expectedYield  Float?
+  plantingDate   DateTime?
+  harvestDate    DateTime?
+  status         CropPlanStatus @default(PLANNED)
+  notes          String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  farm  Farm   @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  field Field? @relation(fields: [fieldId], references: [id])
+}
+
+enum CropPlanStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+// ─── Climate & Weather ──────────────────────────────────────
+model WeatherData {
+  id            String   @id @default(uuid())
+  farmId        String
+  temperature   Float
+  humidity      Float
+  rainfall      Float
+  windSpeed     Float
+  uvIndex       Float?
+  condition     String
+  forecast      Boolean  @default(false)
+  recordedAt    DateTime @default(now())
+
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+}
+
+model ClimateAlert {
+  id          String           @id @default(uuid())
+  type        ClimateAlertType
+  severity    Severity
+  title       String
+  description String
+  region      String
+  startDate   DateTime
+  endDate     DateTime?
+  isActive    Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+}
+
+enum ClimateAlertType {
+  DROUGHT
+  FLOOD
+  FROST
+  HEATWAVE
+  STORM
+  WIND
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+// ─── Drone Monitoring ───────────────────────────────────────
+model DroneFlight {
+  id            String       @id @default(uuid())
+  farmId        String
+  droneName     String
+  status        FlightStatus @default(PLANNED)
+  startTime     DateTime?
+  endTime       DateTime?
+  altitude      Float?
+  areaCovered   Float?
+  batteryStart  Float?
+  batteryEnd    Float?
+  createdAt     DateTime     @default(now())
+
+  farm      Farm            @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  anomalies DroneAnomaly[]
+}
+
+enum FlightStatus {
+  PLANNED
+  IN_FLIGHT
+  COMPLETED
+  CANCELLED
+}
+
+model DroneAnomaly {
+  id          String      @id @default(uuid())
+  flightId    String
+  type        AnomalyType
+  severity    Severity
+  latitude    Float
+  longitude   Float
+  description String
+  imageUrl    String?
+  detectedAt  DateTime    @default(now())
+
+  flight DroneFlight @relation(fields: [flightId], references: [id], onDelete: Cascade)
+}
+
+enum AnomalyType {
+  PEST_INFESTATION
+  WATER_STRESS
+  NUTRIENT_DEFICIENCY
+  WEED_GROWTH
+  DISEASE_SPOT
+  SOIL_EROSION
+}
+
+// ─── Resource & Cost Management ─────────────────────────────
+model ResourceUsage {
+  id          String       @id @default(uuid())
+  farmId      String
+  type        ResourceType
+  name        String
+  quantity    Float
+  unit        String
+  costPerUnit Float
+  totalCost   Float
+  appliedDate DateTime
+  notes       String?
+  createdAt   DateTime     @default(now())
+
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+}
+
+enum ResourceType {
+  FERTILIZER
+  PESTICIDE
+  HERBICIDE
+  SEED
+  WATER
+  FUEL
+  LABOR
+  EQUIPMENT
+  FEED
+}
+
+// ─── Disease Detection ──────────────────────────────────────
+model DiseaseDetection {
+  id            String   @id @default(uuid())
+  userId        String
+  fieldId       String?
+  cropType      String
+  imagePath     String?
+  diseaseName   String
+  confidence    Float
+  severity      Severity
+  description   String
+  treatment     String
+  isPrediction  Boolean  @default(false)
+  detectedAt    DateTime @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  field Field? @relation(fields: [fieldId], references: [id])
+}
+
+// ─── AI Chat Assistant ──────────────────────────────────────
+model ChatMessage {
+  id        String   @id @default(uuid())
+  userId    String
+  role      ChatRole
+  content   String
+  language  String   @default("fr")
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+// ─── General Alerts ─────────────────────────────────────────
+model Alert {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  priority  Severity @default(MEDIUM)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

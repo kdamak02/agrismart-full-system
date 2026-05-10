@@ -1,0 +1,43 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local environments and secrets
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Runtime outputs from FastAPI inference jobs
+outputs/
+uploads/
+tmp/
+temp/
+runs/
+
+# Generated images, heatmaps, annotated videos, and extracted frames
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.tif
+*.tiff
+*.webp
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.mpeg
+*.mpg
+
+# Logs and local caches
+*.log
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

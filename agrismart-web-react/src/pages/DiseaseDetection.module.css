@@ -1,0 +1,19 @@
+.fancy-gradient {
+  background: linear-gradient(90deg, rgba(16,185,129,0.08), rgba(242,211,77,0.06));
+}
+
+.card-hover {
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 30px rgba(2,6,23,0.12);
+}
+
+.small-thumb {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 8px;
+}
